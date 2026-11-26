@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Scrapy downloader middleware example (`examples/scrapy/`) for
   cookie-based challenges, with a sample spider and a settings guide.
+- Octoparse AI block example (`examples/octoparse/`) with the functions
+  for the Execute Python code block, a guide with both flows and unit and
+  live tests.
 
 ### Security
 - Verbose mode is off by default and redacts `username`, `password` and

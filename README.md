@@ -71,6 +71,7 @@ if captcha:
     - [Featured Sample: Selenium reCAPTCHA v2](#-featured-sample-selenium-recaptcha-v2)
     - [Featured Sample: Playwright reCAPTCHA v2](#-featured-sample-playwright-recaptcha-v2)
     - [Example: Scrapy downloader middleware](#-example-scrapy-downloader-middleware)
+    - [Example: Octoparse AI block](#-example-octoparse-ai-block)
 
 
 <a id="installation"></a>
@@ -732,6 +733,33 @@ scrapy runspider examples/scrapy/spider.py
 
 See settings, proxy requirements and limitations in
 [examples/scrapy/README.md](examples/scrapy/README.md).
+
+---
+
+<a id="-example-octoparse-ai-block"></a>
+### 🤖 Example: Octoparse AI block
+
+`examples/octoparse/` contains the functions for the **Execute Python
+code** block of Octoparse AI (the Windows RPA tool), so a visual flow can
+ask for a CAPTCHA solution and write the answer into the page.
+
+- Covers image CAPTCHAs (type 0) and the token types a page accepts:
+  reCAPTCHA v2 and v3, Turnstile.
+- Reads `DBC_AUTHTOKEN` or `DBC_USERNAME`/`DBC_PASSWORD` from the
+  environment of the machine that runs Octoparse, never from the flow.
+- Verbose stays off, so neither the account nor a token reaches the log
+  of a run.
+- The block runs on the local Python environment, where this package is
+  installed; the README of the example has the step by step and the same
+  two calls spelled out as **Send HTTP Request** commands.
+
+```bash
+pip install -e .
+pip install -r examples/octoparse/requirements.txt
+```
+
+See the block setup, both flows and the limits in
+[examples/octoparse/README.md](examples/octoparse/README.md).
 
 ---
 
