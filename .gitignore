@@ -19,4 +19,5 @@ agents/__pycache__/
 
 # Environment variables
 .env
-.env.local__pycache__/
+.env.local
+__pycache__/
