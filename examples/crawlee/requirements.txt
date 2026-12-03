@@ -1,0 +1,2 @@
+# The example needs this package for the crawl itself:
+crawlee[playwright]>=1.11,<2

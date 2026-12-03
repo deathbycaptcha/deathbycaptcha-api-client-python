@@ -21,3 +21,7 @@ agents/__pycache__/
 .env
 .env.local
 __pycache__/
+
+# Crawlee example storage (written by examples/crawlee)
+storage/
+.pytest_cache/

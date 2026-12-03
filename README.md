@@ -72,6 +72,7 @@ if captcha:
     - [Featured Sample: Playwright reCAPTCHA v2](#-featured-sample-playwright-recaptcha-v2)
     - [Example: Scrapy downloader middleware](#-example-scrapy-downloader-middleware)
     - [Example: Octoparse AI block](#-example-octoparse-ai-block)
+    - [Example: Crawlee crawler](#-example-crawlee-crawler)
 
 
 <a id="installation"></a>
@@ -760,6 +761,36 @@ pip install -r examples/octoparse/requirements.txt
 
 See the block setup, both flows and the limits in
 [examples/octoparse/README.md](examples/octoparse/README.md).
+
+---
+
+<a id="-example-crawlee-crawler"></a>
+### 🕸️ Example: Crawlee crawler
+
+`examples/crawlee/` solves a CAPTCHA from a
+[Crawlee](https://crawlee.dev/python) crawler through DeathByCaptcha,
+from the navigation hooks: the post-navigation hook detects the widget,
+buys the token and hands it to the page, and the handler reads the
+result.
+
+- Hooks: `pre_navigation_hook` blocks the static assets,
+  `post_navigation_hook` runs the CAPTCHA walk, the request handler
+  pushes the outcome to the dataset.
+- One token per URL and `max_request_retries=1`, so a retry never pays
+  for the same solve twice.
+- The official client is synchronous, so the solve runs in a thread and
+  the crawler keeps serving the browser.
+- The sample crawler solves Google's reCAPTCHA demo, the same steps as
+  the Selenium, Playwright and Scrapy examples here.
+
+```bash
+pip install -e .
+pip install -r examples/crawlee/requirements.txt
+python examples/crawlee/crawler.py
+```
+
+See the setup, the hooks and the limits in
+[examples/crawlee/README.md](examples/crawlee/README.md).
 
 ---
 

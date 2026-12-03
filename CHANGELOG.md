@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Crawlee example (`examples/crawlee/`) with the solvers, a crawler
+  built on the navigation hooks, unit tests, a live test and its CI
+  workflow.
 - Scrapy downloader middleware example (`examples/scrapy/`) for
   cookie-based challenges, with a sample spider and a settings guide.
 - Octoparse AI block example (`examples/octoparse/`) with the functions
