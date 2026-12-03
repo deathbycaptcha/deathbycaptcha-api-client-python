@@ -80,6 +80,10 @@ def build_crawler(headless=True, max_requests=1):
         max_request_retries=1,
         headless=headless,
         browser_type="chromium",
+        # The JavaScript crawler turns the Chromium sandbox off by
+        # default and a CI container rarely has one: launch the same
+        # way, or the browser does not start at all.
+        browser_launch_options={"chromium_sandbox": False},
     )
 
     @crawler.pre_navigation_hook
