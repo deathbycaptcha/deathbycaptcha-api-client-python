@@ -73,6 +73,7 @@ if captcha:
     - [Example: Scrapy downloader middleware](#-example-scrapy-downloader-middleware)
     - [Example: Octoparse AI block](#-example-octoparse-ai-block)
     - [Example: Crawlee crawler](#-example-crawlee-crawler)
+    - [Example: Crawl4AI crawl](#-example-crawl4ai-crawl)
 
 
 <a id="installation"></a>
@@ -791,6 +792,36 @@ python examples/crawlee/crawler.py
 
 See the setup, the hooks and the limits in
 [examples/crawlee/README.md](examples/crawlee/README.md).
+
+---
+
+<a id="-example-crawl4ai-crawl"></a>
+### 🤖 Example: Crawl4AI crawl
+
+`examples/crawl4ai/` solves a CAPTCHA from a
+[Crawl4AI](https://docs.crawl4ai.com) crawl through DeathByCaptcha,
+from the navigation hooks: `after_goto` detects the widget, buys the
+token and hands it to the page, and a CSS extraction strategy turns the
+result into structured data.
+
+- Hooks: `on_page_context_created` blocks the static assets,
+  `after_goto` runs the CAPTCHA walk and waits for the success state.
+- One token per URL, so a retried run never pays for the same solve
+  twice.
+- The official client is synchronous, so the solve runs in a thread and
+  the crawler keeps serving the browser.
+- The tiny success page of the demo trips Crawl4AI's anti-bot check;
+  the example returns the page the crawl produced through
+  `fallback_fetch_function`, the rescue its own documentation marks.
+
+```bash
+pip install -e .
+pip install -r examples/crawl4ai/requirements.txt
+python examples/crawl4ai/crawler.py
+```
+
+See the setup, the hooks and the limits in
+[examples/crawl4ai/README.md](examples/crawl4ai/README.md).
 
 ---
 

@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Crawl4AI example (`examples/crawl4ai/`) with the solvers, a crawl
+  built on the navigation hooks and a CSS extraction pipeline, unit
+  tests, a live test and its CI workflow.
 - Crawlee example (`examples/crawlee/`) with the solvers, a crawler
   built on the navigation hooks, unit tests, a live test and its CI
   workflow.

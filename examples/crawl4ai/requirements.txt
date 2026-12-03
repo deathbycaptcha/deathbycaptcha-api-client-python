@@ -1,0 +1,2 @@
+# The example needs this package for the crawl itself:
+crawl4ai>=0.9,<1
