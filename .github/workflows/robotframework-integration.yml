@@ -1,0 +1,49 @@
+name: Robot Framework Integration Tests
+
+on:
+  push:
+    branches: [ main, master, develop ]
+  workflow_dispatch:
+
+jobs:
+  robotframework-integration:
+    runs-on: ubuntu-24.04
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Python 3.13
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+
+    - name: Display Python version
+      run: python -V
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -e .
+        pip install pytest 'robotframework>=7' 'robotframework-seleniumlibrary>=6.5'
+
+    - name: Check integration secrets
+      id: secrets-check
+      run: |
+        if [ -z "${{ secrets.DBC_USERNAME }}" ] || [ -z "${{ secrets.DBC_PASSWORD }}" ]; then
+          echo "missing=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "missing=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Skip (missing secrets)
+      if: steps.secrets-check.outputs.missing == 'true'
+      run: |
+        echo "DBC_USERNAME/DBC_PASSWORD are not configured in repository secrets."
+        echo "Skipping robotframework integration tests."
+
+    - name: Run robotframework integration tests
+      if: steps.secrets-check.outputs.missing == 'false'
+      env:
+        DBC_TEST_USERNAME: ${{ secrets.DBC_USERNAME }}
+        DBC_TEST_PASSWORD: ${{ secrets.DBC_PASSWORD }}
+      run: python -m pytest tests/test_robotframework_integration.py -v

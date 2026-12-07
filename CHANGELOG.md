@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- Robot Framework example (`examples/robotframework/`) with the keyword
+  library, the demo suite, the token walk script, unit tests, a live
+  test and its CI workflow.
 - Crawl4AI example (`examples/crawl4ai/`) with the solvers, a crawl
   built on the navigation hooks and a CSS extraction pipeline, unit
   tests, a live test and its CI workflow.

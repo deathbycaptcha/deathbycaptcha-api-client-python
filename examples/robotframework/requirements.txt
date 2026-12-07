@@ -1,0 +1,3 @@
+# The example needs these for the suite itself:
+robotframework>=7
+robotframework-seleniumlibrary>=6.5

@@ -74,6 +74,7 @@ if captcha:
     - [Example: Octoparse AI block](#-example-octoparse-ai-block)
     - [Example: Crawlee crawler](#-example-crawlee-crawler)
     - [Example: Crawl4AI crawl](#-example-crawl4ai-crawl)
+    - [Example: Robot Framework keywords](#-example-robot-framework-keywords)
 
 
 <a id="installation"></a>
@@ -822,6 +823,34 @@ python examples/crawl4ai/crawler.py
 
 See the setup, the hooks and the limits in
 [examples/crawl4ai/README.md](examples/crawl4ai/README.md).
+
+---
+
+<a id="-example-robot-framework-keywords"></a>
+### 🤖 Example: Robot Framework keywords
+
+`examples/robotframework/` turns the official client into a **Robot
+Framework library**: the public methods of `DeathByCaptcha.py` become
+keywords (`Solve Recaptcha V2`, `Solve Image`, `Get Balance`) without a
+single Robot import in the file, so the module is testable without
+Robot installed.
+
+- The demo suite solves an image with no browser and walks the
+  reCAPTCHA demo with SeleniumLibrary: launch, detect, solve, inject,
+  submit.
+- The suite runs at `Set Log Level    WARN` on purpose: SeleniumLibrary
+  logs the JavaScript arguments at INFO and the argument is the token.
+- The token walk lives in `inject.js`, the same script as the other
+  examples of this family.
+
+```bash
+pip install -e .
+pip install -r examples/robotframework/requirements.txt
+robot examples/robotframework/demo.robot
+```
+
+See the keywords, the setup and the limits in
+[examples/robotframework/README.md](examples/robotframework/README.md).
 
 ---
 
