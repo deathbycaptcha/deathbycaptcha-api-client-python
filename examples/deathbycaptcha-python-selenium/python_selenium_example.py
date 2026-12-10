@@ -1,11 +1,19 @@
+"""Solve Google's reCAPTCHA v2 demo with Selenium 4 and DeathByCaptcha.
+
+The page is Google's own reCAPTCHA demo, never a third party's site.
+The token comes from DeathByCaptcha over HTTPS, is injected into the
+page the way the widget expects it, and the result is confirmed with an
+explicit ``WebDriverWait`` -- no ``time.sleep`` and no polling loop
+written by hand.
+"""
+
 import json
 import os
 import sys
-import time
 from pathlib import Path
+
 from dotenv import load_dotenv
 from selenium import webdriver
-from selenium.common.exceptions import NoSuchElementException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
@@ -17,120 +25,135 @@ except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
     import deathbycaptcha
 
-# Load environment variables from .env file
 load_dotenv(dotenv_path=Path(__file__).with_name('.env'))
 
-USERNAME = os.getenv('DBC_USERNAME')  # Your DBC username from .env
-PASSWORD = os.getenv('DBC_PASSWORD')  # Your DBC password from .env
 CAPTCHA_URL = 'https://www.google.com/recaptcha/api2/demo'
+TYPE_RECAPTCHA_V2 = 4
+
+# The widget keeps its callback in a private structure; writing the
+# textarea alone is enough for the demo form, but calling the callback
+# is what marks the challenge as solved for the page's own script.
+INJECT_TOKEN = """
+const token = arguments[0];
+const textarea = document.getElementById('g-recaptcha-response');
+if (!textarea) return 'no-response-field';
+
+textarea.style.display = 'block';
+textarea.value = token;
+textarea.innerHTML = token;
+textarea.dispatchEvent(new Event('input', { bubbles: true }));
+textarea.dispatchEvent(new Event('change', { bubbles: true }));
+
+const clients = (window.___grecaptcha_cfg || {}).clients;
+for (const key of Object.keys(clients || {})) {
+  const client = clients[key];
+  for (const name of Object.keys(client)) {
+    const item = client[name];
+    if (item && typeof item.callback === 'function') {
+      item.callback(token);
+      return 'callback';
+    }
+    if (item && item.W && typeof item.W.callback === 'function') {
+      item.W.callback(token);
+      return 'callback';
+    }
+  }
+}
+return 'textarea';
+"""
 
 
-def solve_captcha(captcha: dict):
-    json_captcha = json.dumps(captcha)
-    client = deathbycaptcha.SocketClient(USERNAME, PASSWORD)
+def build_client():
+    """HTTPS by default, credentials from the environment.
 
-    try:
-        # First let's check our balance (not needed though)
-        balance = client.get_balance()
-        print('Balance: %s' % balance)
+    Verbose stays off: it prints every request and response, and a
+    response carries the token. Nothing about the account or the token
+    belongs in a terminal or in a CI log.
+    """
+    authtoken = os.getenv('DBC_AUTHTOKEN')
+    if authtoken:
+        client = deathbycaptcha.HttpClient(None, None, authtoken)
+    else:
+        username = os.getenv('DBC_USERNAME')
+        password = os.getenv('DBC_PASSWORD')
+        if not username or not password:
+            raise RuntimeError(
+                'Set DBC_AUTHTOKEN or DBC_USERNAME and DBC_PASSWORD in '
+                'the environment.'
+            )
+        client = deathbycaptcha.HttpClient(username, password)
 
-        print('Solving captcha...')
-        client.is_verbose = True
-        result = client.decode(type=4, token_params=json_captcha)
+    client.is_verbose = False
+    return client
 
-        return result.get('text')
 
-    except Exception as e:
-        print(f'DeathByCaptcha error: {e}')
-        return None
+def solve(client, sitekey, page_url):
+    """Ask DeathByCaptcha for a token; the client polls on its own."""
+    token_params = json.dumps({'googlekey': sitekey, 'pageurl': page_url})
+    captcha = client.decode(type=TYPE_RECAPTCHA_V2, token_params=token_params)
+    if not captcha or not captcha.get('text'):
+        raise RuntimeError(
+            'DeathByCaptcha returned no solution. Check the balance and '
+            'that the sitekey and the page URL are the ones the page uses.'
+        )
+    return captcha
+
+
+def build_driver(browser, headless):
+    if browser == 'chrome':
+        options = webdriver.ChromeOptions()
+        factory = webdriver.Chrome
+    else:
+        options = webdriver.FirefoxOptions()
+        factory = webdriver.Firefox
+
+    if headless:
+        options.add_argument('--headless')
+    options.add_argument('--no-sandbox')
+    options.add_argument('--disable-dev-shm-usage')
+    return factory(options=options)
 
 
 def main():
-    if not USERNAME or not PASSWORD:
-        print('Missing credentials. Please set DBC_USERNAME and DBC_PASSWORD in .env')
-        return
-
     is_github_actions = os.getenv('GITHUB_ACTIONS') == 'true'
-    force_headless = os.getenv('HEADLESS', '0') == '1'
+    headless = is_github_actions or os.getenv('HEADLESS', '0') == '1'
     browser = os.getenv('BROWSER', 'firefox').lower().strip()
-    run_headless = is_github_actions or force_headless
+    # The demo page is heavier in a headless browser; give the page and
+    # the widget the same generous timeout the CI run needs.
+    wait_timeout = 30 if headless else 10
 
-    # Use a longer timeout in CI/headless mode
-    wait_timeout = 30 if run_headless else 10
-    print(f'Using wait timeout: {wait_timeout} seconds')
+    client = build_client()
+    print('Balance: %s US cents' % client.get_balance())
 
-    if browser == 'chrome':
-        options = webdriver.ChromeOptions()
-        driver_factory = webdriver.Chrome
-    else:
-        options = webdriver.FirefoxOptions()
-        driver_factory = webdriver.Firefox
-
-    if run_headless:
-        print('Running in headless mode')
-        options.add_argument('--headless')
-
-    options.add_argument('--no-sandbox')
-    options.add_argument('--disable-dev-shm-usage')
-
-    with driver_factory(options=options) as driver:
+    with build_driver(browser, headless) as driver:
         driver.set_page_load_timeout(60)
-        
-        print(f'Navigating to {CAPTCHA_URL}...')
         driver.get(CAPTCHA_URL)
-        
-        try:
-            print('Looking for recaptcha-demo element...')
-            element: WebElement = WebDriverWait(driver, wait_timeout).until(
-                EC.presence_of_element_located((By.ID, "recaptcha-demo"))
-            )
-            print('Element found')
-        except Exception as e:
-            print(f'Error finding element: {e}')
-            return
-        
-        googlekey = element.get_attribute('data-sitekey')
-        
-        if not googlekey:
-            print('Trying alternative method to get sitekey...')
-            googlekey = driver.execute_script(
-                "return document.getElementById('recaptcha-demo').getAttribute('data-sitekey')"
-            )
-        
-        print('GoogleKey: %s' % googlekey)
-        
-        if not googlekey:
-            print('ERROR: Could not extract sitekey from page')
-            return
-        
-        captcha = {     # not using proxy in this example
-            'googlekey': googlekey,
-            'pageurl': CAPTCHA_URL}
-        
-        solution = solve_captcha(captcha)
-        if not solution:
-            print('No captcha solution (maybe implement retry)...closing')
-            return
-        
-        print('Solution: %s' % solution)
-        driver.execute_script(
-            "document.getElementById('g-recaptcha-response').value='%s'" % solution
+
+        widget: WebElement = WebDriverWait(driver, wait_timeout).until(
+            EC.presence_of_element_located((By.ID, 'recaptcha-demo'))
         )
-        
-        # Click on Check button
-        check_button = driver.find_element(By.ID, 'recaptcha-demo-submit')
-        check_button.click()
-        
-        # Wait a bit for the response
-        time.sleep(2)
-        
-        # Check if success
-        try:
-            success_element = driver.find_element(By.CLASS_NAME, "recaptcha-success")
-            print('SUCCESS: %s' % success_element.text)
-        except NoSuchElementException as e:
-            print("Success message not found: %s" % str(e))
+        sitekey = widget.get_attribute('data-sitekey')
+
+        captcha = solve(client, sitekey, CAPTCHA_URL)
+        # Print the identifier and the size, never the token itself.
+        print('Captcha %s solved, token length %d' % (
+            captcha['captcha'], len(captcha['text'])))
+
+        where = driver.execute_script(INJECT_TOKEN, captcha['text'])
+        print('Token injected through the %s path' % where)
+
+        driver.find_element(By.ID, 'recaptcha-demo-submit').click()
+        success = WebDriverWait(driver, wait_timeout).until(
+            EC.presence_of_element_located((By.CLASS_NAME, 'recaptcha-success'))
+        )
+        print('SUCCESS: %s' % success.text)
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as err:
+        # A sample that cannot prove the token worked must not exit
+        # zero: CI would report a solve that never happened.
+        print('FAILED: %s' % err)
+        sys.exit(1)

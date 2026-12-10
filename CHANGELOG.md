@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The Selenium sample now uses `HttpClient` (HTTPS) instead of the
+  socket client, keeps verbose mode off so the token never reaches a
+  log, confirms the result with `WebDriverWait` instead of
+  `time.sleep`, injects the token through the response field, the
+  `input` and `change` events and the widget callback, supports
+  `DBC_AUTHTOKEN`, and exits non-zero when the solve cannot be proven.
+
 ### Added
 - Robot Framework example (`examples/robotframework/`) with the keyword
   library, the demo suite, the token walk script, unit tests, a live
