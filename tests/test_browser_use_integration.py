@@ -9,6 +9,7 @@ Playwright or the credentials are missing, and never prints the token.
 """
 
 import contextlib
+import importlib.util
 import io
 import os
 import re
@@ -25,11 +26,32 @@ EXAMPLES = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     'examples', 'browser_use',
 )
-if EXAMPLES not in sys.path:
-    sys.path.insert(0, EXAMPLES)
+
+
+def _load_runner():
+    # Loaded under its own names with the global ``solver`` restored:
+    # other examples ship a module with that name in the same process.
+    saved = sys.modules.get('solver')
+    spec = importlib.util.spec_from_file_location(
+        'browser_use_example_solver', os.path.join(EXAMPLES, 'solver.py'))
+    solver_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(solver_module)
+    sys.modules['solver'] = solver_module
+    try:
+        spec = importlib.util.spec_from_file_location(
+            'browser_use_example_run', os.path.join(EXAMPLES, 'run.py'))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    finally:
+        if saved is None:
+            sys.modules.pop('solver', None)
+        else:
+            sys.modules['solver'] = saved
+    return module
+
 
 if HAVE_PLAYWRIGHT:
-    import run as dbc_run  # noqa: E402
+    dbc_run = _load_runner()
 
 TOKEN_SHAPED = re.compile(r'[0-9A-Za-z_-]{60,}')
 

@@ -10,6 +10,7 @@ browser-use 0.13 and calling build_controller (see the README).
 """
 
 import asyncio
+import importlib.util
 import json
 import os
 import sys
@@ -20,11 +21,32 @@ EXAMPLES = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     'examples', 'browser_use',
 )
-if EXAMPLES not in sys.path:
-    sys.path.insert(0, EXAMPLES)
 
-import action  # noqa: E402
-import solver  # noqa: E402
+
+def _load_example():
+    # Both modules load under their own names and the global ``solver``
+    # is restored: other examples ship a module with that name, and the
+    # tests share one process.
+    saved = sys.modules.get('solver')
+    spec = importlib.util.spec_from_file_location(
+        'browser_use_example_solver', os.path.join(EXAMPLES, 'solver.py'))
+    solver_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(solver_module)
+    sys.modules['solver'] = solver_module
+    try:
+        spec = importlib.util.spec_from_file_location(
+            'browser_use_example_action', os.path.join(EXAMPLES, 'action.py'))
+        action_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(action_module)
+    finally:
+        if saved is None:
+            sys.modules.pop('solver', None)
+        else:
+            sys.modules['solver'] = saved
+    return solver_module, action_module
+
+
+solver, action = _load_example()
 
 
 class FakeElement(object):

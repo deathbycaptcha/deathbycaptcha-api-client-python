@@ -7,10 +7,10 @@ and the value the action hands back. The live path is
 test_browser_use_integration.py.
 """
 
+import importlib.util
 import io
 import json
 import os
-import sys
 import unittest
 from contextlib import redirect_stdout
 from unittest import mock
@@ -19,10 +19,19 @@ EXAMPLES = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     'examples', 'browser_use',
 )
-if EXAMPLES not in sys.path:
-    sys.path.insert(0, EXAMPLES)
 
-import solver  # noqa: E402
+
+def _load_solver():
+    # Loaded under its own name: other examples ship a module called
+    # ``solver``, and the tests of both share one process.
+    spec = importlib.util.spec_from_file_location(
+        'browser_use_example_solver', os.path.join(EXAMPLES, 'solver.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+solver = _load_solver()
 
 
 CLEAN_ENV = {}
