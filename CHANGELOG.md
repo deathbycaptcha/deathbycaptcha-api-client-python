@@ -13,6 +13,10 @@ All notable changes to this project will be documented in this file.
   `DBC_AUTHTOKEN`, and exits non-zero when the solve cannot be proven.
 
 ### Added
+- Browser-Use example (`examples/browser_use/`) with the solvers, a
+  registered controller action that solves reCAPTCHA v2 and writes the
+  token without returning it to the model, a Playwright runner for the
+  tested half, unit tests, a live test and its CI workflow.
 - Robot Framework example (`examples/robotframework/`) with the keyword
   library, the demo suite, the token walk script, unit tests, a live
   test and its CI workflow.

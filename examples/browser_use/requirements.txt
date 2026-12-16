@@ -1,0 +1,6 @@
+# The agent half of the example (0.13.x injects the browser session
+# into an action; see the README for the 1.x difference):
+browser-use>=0.13,<1
+# The tested runner and the solver:
+deathbycaptcha-official
+playwright

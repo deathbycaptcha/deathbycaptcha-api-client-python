@@ -74,6 +74,7 @@ if captcha:
     - [Example: Octoparse AI block](#-example-octoparse-ai-block)
     - [Example: Crawlee crawler](#-example-crawlee-crawler)
     - [Example: Crawl4AI crawl](#-example-crawl4ai-crawl)
+    - [Example: Browser-Use action](#-example-browser-use-action)
     - [Example: Robot Framework keywords](#-example-robot-framework-keywords)
 
 
@@ -823,6 +824,38 @@ python examples/crawl4ai/crawler.py
 
 See the setup, the hooks and the limits in
 [examples/crawl4ai/README.md](examples/crawl4ai/README.md).
+
+---
+
+<a id="-example-browser-use-action"></a>
+### 🤖 Example: Browser-Use action
+
+`examples/browser_use/` registers a **Browser-Use controller action**
+that solves reCAPTCHA v2 with DeathByCaptcha and writes the token into
+the form in the same call, so the agent moves on instead of looping on
+the challenge.
+
+- `solver.py`: the framework-free half — read `data-sitekey`, solve type
+  4, write `#g-recaptcha-response`, fire the events and the widget
+  callback, submit and check the page.
+- `action.py`: the registered action; it receives the browser session
+  browser-use injects, returns a sentence and never the token (every
+  action result stays in the model's conversation).
+- `run.py`: the tested half with Playwright, no model and no key;
+  `tests/test_browser_use_integration.py` runs it live against Google's
+  own demo in CI.
+- Pinned to `browser-use>=0.13,<1`: version 1.0 removed the session
+  injection, and the README explains the difference.
+
+```bash
+pip install -e .
+pip install -r examples/browser_use/requirements.txt
+python -m playwright install chromium
+python examples/browser_use/run.py
+```
+
+See the agent block, the 1.0 note and the limits in
+[examples/browser_use/README.md](examples/browser_use/README.md).
 
 ---
 
